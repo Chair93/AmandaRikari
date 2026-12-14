@@ -72,3 +72,44 @@ Sempre que quiser publicar uma mudança nova: `git pull`, aplique as mudanças, 
 
 - O banco de dados (SQLite) fica guardado no volume `rikari_data` — ele **não** é apagado a cada deploy, mas se você excluir o volume ou o app no Fly, os dados vão junto. Use o botão "Backup (.json)" dentro do próprio app (Ajustes) de vez em quando pra ter uma cópia de segurança à parte.
 - O plano grátis do Fly cobre bem o uso de uma clínica pequena. Se o app "dormir" por inatividade e a primeira abertura do dia demorar alguns segundos a mais, é esperado (`auto_stop_machines`) — ele acorda sozinho.
+
+## 5. Conectar o Claude (cadastro de clientes por conversa)
+
+O app tem um conector MCP em `/mcp`. Com ele, o Claude consegue **buscar, ver, cadastrar e atualizar clientes**. Ele não consegue excluir clientes: isso continua só pelo app.
+
+### Quem consegue acessar
+
+O acesso é fechado por padrão. Só conecta quem:
+1. entra com e-mail e senha de uma conta do Rikari, **e**
+2. tem o e-mail na lista `MCP_ALLOWED_EMAILS`.
+
+Sem essa lista, ninguém consegue conectar. Configure assim (separe os e-mails por vírgula):
+
+```
+fly secrets set MCP_ALLOWED_EMAILS="seu@email.com" -a amandarikari
+```
+
+Depois, para incluir a Amanda: `fly secrets set MCP_ALLOWED_EMAILS="seu@email.com,amanda@email.com"`.
+
+Uma conta de **leitura** (viewer) só consegue consultar, sem cadastrar nem alterar.
+
+### Cortar o acesso
+
+- **Trocar a senha no Rikari** derruba na hora todos os acessos do Claude daquela conta.
+- **Tirar o e-mail de `MCP_ALLOWED_EMAILS`** também corta o acesso na hora.
+- Você também pode **remover o conector** no próprio Claude.
+
+### Adicionar no Claude
+
+1. No Claude, vá em **Configurações > Conectores > Adicionar conector personalizado**.
+2. Dê o nome **Rikari** e cole a URL: `https://amandarikari.fly.dev/mcp`. Se usar domínio próprio, troque pelo seu domínio e defina `fly secrets set PUBLIC_URL="https://seudominio.com"`.
+3. Deixe os campos de OAuth (Client ID/Secret) **em branco**. O Claude se registra sozinho.
+4. Clique em **Conectar**. Abre a tela rosa do Rikari: entre com seu e-mail e senha.
+5. Pronto. Teste com frases como "registrei uma cliente nova, Júlia Souza, (11) 98765-4321, nasceu 05/03/1990, pele oleosa" ou "o que tem na ficha da Júlia?".
+
+### Detalhes técnicos
+
+- Os endpoints OAuth ficam em `/oauth/*`, e os metadados em `/.well-known/oauth-authorization-server` e `/.well-known/oauth-protected-resource/mcp`.
+- O login exige PKCE, os códigos são de uso único e os refresh tokens trocam a cada uso. Tokens e códigos ficam no banco só como hash.
+- O access token vale 1 h e o refresh token vale 30 dias.
+- Cada uso de ferramenta fica no log (`fly logs`) com o id da usuária, sem dados da cliente.

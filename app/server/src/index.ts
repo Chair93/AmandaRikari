@@ -15,6 +15,8 @@ import { sendBackupEmails } from './emailBackup.js';
 import { prisma } from './db.js';
 import { log } from './log.js';
 import { OwnershipError } from './ownership.js';
+import { mountMcp } from './mcp/index.js';
+import { purgeExpiredOAuth } from './mcp/oauth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -117,6 +119,9 @@ app.use('/api/team', teamRoutes);
 app.use('/api/appointments', appointmentsRoutes);
 app.use('/api/photos', photosRoutes);
 
+// Conector MCP do Claude (OAuth + /mcp). Ver src/mcp/index.ts.
+mountMcp(app);
+
 // Public one-tap confirmation: the WhatsApp reminder carries /c/<token>, the
 // client taps it and the appointment is marked "confirmou" — no login, no
 // WhatsApp API. The token is an unguessable cuid; the page shows only what
@@ -183,6 +188,10 @@ cron.schedule('30 3 * * *', () => {
 // conteúdo mudou desde o último backup que realmente saiu.
 cron.schedule('0 1 * * *', () => {
   sendBackupEmails().catch((e) => log.error({ err: e }, 'falha no backup por e-mail'));
+});
+
+cron.schedule('15 4 * * *', () => {
+  purgeExpiredOAuth().catch((e) => log.error({ err: e }, 'falha ao limpar tokens OAuth vencidos'));
 });
 
 const PORT = Number(process.env.PORT) || 4000;

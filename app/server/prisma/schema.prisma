@@ -523,3 +523,54 @@ model AppointmentService {
 
   @@index([appointmentId])
 }
+
+// ---------------------------------------------------------------------------
+// Conector MCP (Claude). OAuth 2.1 próprio: o Claude se registra (DCR), a
+// pessoa entra com e-mail + senha do Rikari numa tela de autorização, e o
+// Claude recebe um token que só vale para o endpoint /mcp. Tokens e códigos
+// são guardados só como hash SHA-256 — um vazamento do banco não os entrega.
+
+/// Cliente OAuth registrado dinamicamente (ex.: o Claude). `info` é o JSON
+/// completo do registro (redirect_uris, client_name, client_secret...).
+model OAuthClient {
+  id        String   @id
+  info      String
+  createdAt DateTime @default(now())
+}
+
+/// Código de autorização de uso único, válido por poucos minutos.
+model OAuthCode {
+  codeHash      String   @id
+  clientId      String
+  userId        String
+  businessId    String
+  codeChallenge String
+  redirectUri   String
+  resource      String
+  scopes        String   @default("")
+  expiresAt     DateTime
+  usedAt        DateTime?
+  createdAt     DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+/// Access e refresh tokens. tokenVersion copia o do usuário na emissão:
+/// trocar a senha no Rikari derruba o acesso do Claude também.
+model OAuthToken {
+  id           String    @id @default(cuid())
+  tokenHash    String    @unique
+  kind         String // 'access' | 'refresh'
+  clientId     String
+  userId       String
+  businessId   String
+  tokenVersion Int
+  resource     String
+  scopes       String    @default("")
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
