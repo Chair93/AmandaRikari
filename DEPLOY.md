@@ -102,7 +102,7 @@ Uma conta de **leitura** (viewer) só consegue consultar, sem cadastrar nem alte
 ### Adicionar no Claude
 
 1. No Claude, vá em **Configurações > Conectores > Adicionar conector personalizado**.
-2. Dê o nome **Rikari** e cole a URL: `https://amandarikari.fly.dev/mcp`. Se usar domínio próprio, troque pelo seu domínio e defina `fly secrets set PUBLIC_URL="https://seudominio.com"`.
+2. Dê o nome **Rikari** e cole a URL: `https://app.amandarikari.com.br/mcp`. Se o domínio mudar, atualize `PUBLIC_URL` no `fly.toml`.
 3. Deixe os campos de OAuth (Client ID/Secret) **em branco**. O Claude se registra sozinho.
 4. Clique em **Conectar**. Abre a tela rosa do Rikari: entre com seu e-mail e senha.
 5. Pronto. Teste com frases como "registrei uma cliente nova, Júlia Souza, (11) 98765-4321, nasceu 05/03/1990, pele oleosa" ou "o que tem na ficha da Júlia?".
