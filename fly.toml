@@ -11,6 +11,8 @@ primary_region = 'ams'
 [env]
   DATABASE_URL = 'file:/data/dev.db'
   PORT = '4000'
+  # Endereço público usado pelo conector do Claude (OAuth + /mcp).
+  PUBLIC_URL = 'https://app.amandarikari.com.br'
 
 [[mounts]]
   source = 'rikari_data'
